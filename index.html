@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OX QUIZ / AI 랜덤 퀴즈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@400;700;800&family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #efe8d8;
+    --paper-dark: #e5dcc5;
+    --ink: #14100a;
+    --ink-soft: #3a3329;
+    --red: #c0392b;
+    --amber: #d68910;
+    --green: #2d6a4f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Pretendard', -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(20,16,10,0.04) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(192,57,43,0.05) 0%, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+    opacity: 0.15;
+    mix-blend-mode: multiply;
+    z-index: 1000;
+  }
+
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+    position: relative;
+  }
+
+  header {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 20px;
+    margin-bottom: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .brand { display: flex; align-items: baseline; gap: 14px; }
+
+  .brand-mark {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 4px 10px;
+    transform: translateY(-2px);
+  }
+
+  .brand-title {
+    font-family: 'Gowun Batang', serif;
+    font-weight: 700;
+    font-size: 28px;
+    letter-spacing: -0.01em;
+  }
+
+  .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .meta-item { display: inline-flex; align-items: center; gap: 6px; }
+  .meta-item b { color: var(--ink); font-weight: 800; font-size: 13px; }
+
+  .meta-icon {
+    width: 14px; height: 14px;
+    stroke: var(--ink-soft);
+    stroke-width: 2;
+    fill: none;
+  }
+
+  .loading, .error { text-align: center; padding: 80px 20px; }
+
+  .loading-label, .error-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--ink-soft);
+    margin-bottom: 16px;
+  }
+
+  .loading-title, .error-title {
+    font-family: 'Gowun Batang', serif;
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+
+  .error-title { color: var(--red); }
+
+  .loading-dots {
+    display: inline-block;
+    width: 60px; height: 2px;
+    background: var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .loading-dots::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    animation: slide 1.2s infinite;
+  }
+
+  @keyframes slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .error-detail {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 20px 0;
+    padding: 16px 20px;
+    background: var(--paper-dark);
+    border-left: 3px solid var(--red);
+    text-align: left;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .hint {
+    font-family: 'Pretendard', sans-serif;
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .hint code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--ink); color: var(--paper);
+    padding: 2px 8px; font-size: 12px;
+  }
+
+  /* Quiz card */
+  .quiz-card {
+    background: var(--paper-dark);
+    border: 2px solid var(--ink);
+    padding: 32px 44px 44px;
+    position: relative;
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+
+  .quiz-card.entering {
+    animation: cardIn 0.45s cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  .quiz-card.exiting {
+    animation: cardOut 0.25s ease forwards;
+  }
+
+  @keyframes cardIn {
+    0%   { transform: translate(12px, 12px); box-shadow: 0 0 0 var(--ink); opacity: 0; }
+    100% { transform: translate(0, 0);       box-shadow: 8px 8px 0 var(--ink); opacity: 1; }
+  }
+
+  @keyframes cardOut {
+    to { transform: translate(-18px, 0); opacity: 0; }
+  }
+
+  /* Timer row */
+  .timer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+    border-bottom: 1.5px dashed var(--ink);
+  }
+
+  .timer { display: flex; align-items: center; gap: 14px; }
+
+  .timer-svg-wrap {
+    position: relative;
+    width: 56px; height: 56px;
+  }
+
+  .timer-ring {
+    width: 100%; height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .timer-ring .track {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    opacity: 0.15;
+  }
+
+  .timer-ring .progress {
+    fill: none;
+    stroke: var(--green);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-dasharray: 283;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.1s linear, stroke 0.3s;
+  }
+
+  .timer.warn .timer-ring .progress { stroke: var(--amber); }
+  .timer.danger .timer-ring .progress { stroke: var(--red); }
+
+  .alarm-icon {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 22px; height: 22px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.3s;
+  }
+
+  .timer.warn .alarm-icon { stroke: var(--amber); }
+  .timer.danger .alarm-icon {
+    stroke: var(--red);
+    animation: ring 0.4s infinite;
+  }
+
+  @keyframes ring {
+    0%, 100% { transform: translate(-50%, -50%) rotate(0); }
+    25%      { transform: translate(-55%, -50%) rotate(-12deg); }
+    75%      { transform: translate(-45%, -50%) rotate(12deg); }
+  }
+
+  .timer-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+    min-width: 42px;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s;
+  }
+
+  .timer.warn .timer-value { color: var(--amber); }
+  .timer.danger .timer-value {
+    color: var(--red);
+    animation: pulse 0.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.12); }
+  }
+
+  .quiz-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--ink-soft);
+  }
+
+  .quiz-id b { color: var(--ink); font-size: 14px; font-weight: 800; }
+
+  .quiz-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    padding: 5px 12px;
+    border: 1.5px solid var(--ink);
+    margin-bottom: 24px;
+  }
+
+  .quiz-question {
+    font-family: 'Gowun Batang', serif;
+    font-size: 32px;
+    font-weight: 400;
+    line-height: 1.55;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin-bottom: 44px;
+    word-break: keep-all;
+    animation: textIn 0.5s ease 0.15s backwards;
+  }
+
+  @keyframes textIn {
+    from { transform: translateY(8px); opacity: 0; }
+    to   { transform: translateY(0);   opacity: 1; }
+  }
+
+  /* OX buttons */
+  .choice-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .choice-btn {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 28px 20px;
+    font-family: 'Gowun Batang', serif;
+    font-size: 72px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s;
+    position: relative;
+    overflow: hidden;
+    animation: btnIn 0.5s ease backwards;
+  }
+
+  .choice-btn:nth-child(1) { animation-delay: 0.25s; }
+  .choice-btn:nth-child(2) { animation-delay: 0.32s; }
+
+  @keyframes btnIn {
+    from { transform: translateY(12px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .choice-btn:active:not(:disabled) {
+    transform: translate(0, 0);
+    box-shadow: 0 0 0 var(--ink);
+  }
+
+  .choice-btn[data-key="1"]:hover:not(:disabled) { background: #d4e8d9; }
+  .choice-btn[data-key="0"]:hover:not(:disabled) { background: #f2d5d2; }
+
+  .choice-btn[data-state="correct"] {
+    background: var(--green);
+    color: var(--paper);
+    animation: correctFlash 0.5s ease;
+  }
+
+  .choice-btn[data-state="wrong"] {
+    background: var(--red);
+    color: var(--paper);
+    animation: wrongShake 0.4s ease;
+  }
+
+  .choice-btn[data-state="dim"] { opacity: 0.3; }
+
+  @keyframes correctFlash {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.08); box-shadow: 0 0 30px rgba(45,106,79,0.6); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes wrongShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  .choice-btn:disabled { cursor: not-allowed; }
+
+  .choice-key {
+    position: absolute;
+    top: 8px; left: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    opacity: 0.55;
+    font-weight: 800;
+  }
+
+  .choice-overlay-icon {
+    position: absolute;
+    top: 50%; right: 14px;
+    transform: translateY(-50%) scale(0);
+    width: 32px; height: 32px;
+    stroke: currentColor;
+    stroke-width: 3;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+  }
+
+  .choice-btn[data-state="correct"] .choice-overlay-icon,
+  .choice-btn[data-state="wrong"] .choice-overlay-icon {
+    animation: iconPop 0.5s cubic-bezier(.2,.9,.3,1.5) 0.1s forwards;
+  }
+
+  @keyframes iconPop {
+    0%   { transform: translateY(-50%) scale(0) rotate(-45deg); opacity: 0; }
+    60%  { transform: translateY(-50%) scale(1.2) rotate(0);    opacity: 1; }
+    100% { transform: translateY(-50%) scale(1) rotate(0);      opacity: 1; }
+  }
+
+  /* Result */
+  .result {
+    margin-top: 32px;
+    padding: 24px 28px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    animation: slideUp 0.4s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(12px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  .result-verdict {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--ink);
+    flex-wrap: wrap;
+  }
+
+  .verdict-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.25em;
+    padding: 4px 10px;
+    color: var(--paper);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .verdict-tag svg {
+    width: 12px; height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .verdict-tag.correct { background: var(--green); }
+  .verdict-tag.wrong { background: var(--red); }
+  .verdict-tag.timeout { background: var(--amber); }
+
+  .verdict-text {
+    font-family: 'Gowun Batang', serif;
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .verdict-time {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.1em;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .verdict-time svg {
+    width: 12px; height: 12px;
+    stroke: var(--ink-soft);
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .result-comment {
+    font-family: 'Pretendard', sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--ink-soft);
+    word-break: keep-all;
+  }
+
+  /* Next button */
+  .next-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+  }
+
+  .next-btn {
+    background: var(--ink);
+    color: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 14px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.25em;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideUp 0.35s ease 0.15s backwards;
+  }
+
+  .next-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--red);
+  }
+
+  .next-btn svg {
+    width: 14px; height: 14px;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s;
+  }
+
+  .next-btn:hover svg { transform: translateX(4px); }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  footer .files {
+    max-width: 60%;
+    text-align: right;
+    word-break: break-all;
+  }
+
+  /* Mobile */
+  @media (max-width: 640px) {
+    .container { padding: 24px 18px 60px; }
+    header { margin-bottom: 28px; }
+    .brand-title { font-size: 22px; }
+    .brand-mark { font-size: 11px; }
+    .meta { font-size: 10px; gap: 12px; }
+    .quiz-card { padding: 22px 22px 28px; box-shadow: 5px 5px 0 var(--ink); }
+    .quiz-question { font-size: 22px; margin-bottom: 32px; }
+    .timer-svg-wrap { width: 46px; height: 46px; }
+    .alarm-icon { width: 18px; height: 18px; }
+    .timer-value { font-size: 22px; }
+    .choice-btn { font-size: 56px; padding: 20px 12px; }
+    .choice-overlay-icon { width: 24px; height: 24px; right: 10px; }
+    .verdict-text { font-size: 16px; }
+    .result-comment { font-size: 14px; }
+    .verdict-time { margin-left: 0; width: 100%; }
+    footer .files { max-width: 100%; text-align: left; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- SVG icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="icon-alarm" viewBox="0 0 24 24">
+      <path d="M5 4 L2.5 6.5"/>
+      <path d="M19 4 L21.5 6.5"/>
+      <circle cx="12" cy="13" r="7.5"/>
+      <path d="M12 9 L12 13 L14.5 15"/>
+      <path d="M8 21 L10 19"/>
+      <path d="M16 21 L14 19"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M4 12 L10 18 L20 6"/>
+    </symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24">
+      <path d="M5 5 L19 19"/>
+      <path d="M19 5 L5 19"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24">
+      <path d="M5 12 L19 12"/>
+      <path d="M13 6 L19 12 L13 18"/>
+    </symbol>
+    <symbol id="icon-trophy" viewBox="0 0 24 24">
+      <path d="M6 4 L18 4 L18 9 A6 6 0 0 1 6 9 Z"/>
+      <path d="M6 6 L3 6 L3 8 A3 3 0 0 0 6 11"/>
+      <path d="M18 6 L21 6 L21 8 A3 3 0 0 1 18 11"/>
+      <path d="M9 20 L15 20"/>
+      <path d="M12 15 L12 20"/>
+    </symbol>
+    <symbol id="icon-db" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5" rx="8" ry="2.5"/>
+      <path d="M4 5 L4 12 A8 2.5 0 0 0 20 12 L20 5"/>
+      <path d="M4 12 L4 19 A8 2.5 0 0 0 20 19 L20 12"/>
+    </symbol>
+    <symbol id="icon-flame" viewBox="0 0 24 24">
+      <path d="M12 3 C13 7 17 8 17 13 A5 5 0 0 1 7 13 C7 10 9 9 9 7 C10 9 11 9 12 3 Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="container">
+
+  <header>
+    <div class="brand">
+      <span class="brand-mark">OX · 01</span>
+      <h1 class="brand-title">AI 랜덤 퀴즈</h1>
+    </div>
+    <div class="meta" id="meta">
+      <span class="meta-item">
+        <svg class="meta-icon"><use href="#icon-db"/></svg>
+        <b id="loaded-count">—</b>
+      </span>
+      <span class="meta-item">
+        <svg class="meta-icon"><use href="#icon-trophy"/></svg>
+        <b id="score">0 / 0</b>
+      </span>
+      <span class="meta-item" id="streak-box" style="display:none">
+        <svg class="meta-icon" style="stroke:var(--red)"><use href="#icon-flame"/></svg>
+        <b id="streak">0</b>
+      </span>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="loading">
+      <div class="loading-label">LOADING DATA</div>
+      <div class="loading-title">퀴즈를 불러오는 중</div>
+      <div class="loading-dots"></div>
+    </div>
+  </main>
+
+  <footer>
+    <span>VANILLA · JS · GH PAGES</span>
+    <span class="files" id="file-list"></span>
+  </footer>
+
+</div>
+
+<script>
+  // JSON 후보 파일명 목록 — 새 JSON 추가하면 여기에 이름만 추가하면 됨
+  const JSON_CANDIDATES = [
+    'ai-deeplearning-basic.json',
+    'ai-deeplearning-advanced.json',
+    'ai-machinelearning.json',
+    'ai-nlp.json',
+    'ai-cv.json',
+    'ai-agent.json',
+    'quiz.json'
+  ];
+
+  const TIMER_SECONDS = 20;
+  const CIRCUMFERENCE = 2 * Math.PI * 45; // ≈ 282.74
+
+  const state = {
+    pool: [],
+    current: null,
+    answered: false,
+    score: 0,
+    total: 0,
+    streak: 0,
+    loadedFiles: [],
+    timer: null,
+    questionStart: 0
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const main = $('#main');
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function validateQuiz(q) {
+    return q
+      && typeof q.question === 'string'
+      && (q.answer === 0 || q.answer === 1)
+      && typeof q.comment === 'string';
+  }
+
+  async function tryFetch(filename) {
+    try {
+      const res = await fetch(filename, { cache: 'no-store' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!Array.isArray(data)) return null;
+      const valid = data.filter(validateQuiz);
+      if (valid.length === 0) return null;
+      return { filename, items: valid };
+    } catch (err) {
+      return null;
+    }
+  }
+
+  async function loadAll() {
+    const results = await Promise.all(JSON_CANDIDATES.map(tryFetch));
+    const loaded = results.filter(Boolean);
+    if (loaded.length === 0) {
+      throw new Error('No valid JSON files could be loaded.\nTried: ' + JSON_CANDIDATES.join(', '));
+    }
+    const pool = [];
+    const files = [];
+    for (const { filename, items } of loaded) {
+      pool.push(...items);
+      files.push(`${filename} (${items.length})`);
+    }
+    return { pool, files };
+  }
+
+  function renderError(message) {
+    main.innerHTML = `
+      <div class="error">
+        <div class="error-label">LOAD FAILED · 불러오기 실패</div>
+        <div class="error-title">퀴즈 파일을 찾을 수 없습니다</div>
+        <div class="error-detail">${escapeHtml(message)}</div>
+        <p class="hint">
+          레포 루트에 <code>ai-deeplearning-basic.json</code> 같은 JSON 파일이 있는지 확인하세요.<br><br>
+          로컬에서 <code>file://</code>로 열면 fetch가 막힙니다. 다음으로 서버 실행:<br>
+          <code>python3 -m http.server</code>
+        </p>
+      </div>
+    `;
+  }
+
+  function pickRandom() {
+    if (state.pool.length === 0) return null;
+    let next;
+    let attempts = 0;
+    do {
+      next = state.pool[Math.floor(Math.random() * state.pool.length)];
+      attempts++;
+    } while (state.current && next === state.current && state.pool.length > 1 && attempts < 5);
+    return next;
+  }
+
+  function updateMeta() {
+    $('#score').textContent = `${state.score} / ${state.total}`;
+    const box = $('#streak-box');
+    if (state.streak >= 3) {
+      box.style.display = 'inline-flex';
+      $('#streak').textContent = String(state.streak);
+    } else {
+      box.style.display = 'none';
+    }
+  }
+
+  /* ====== Timer ====== */
+  function startTimer() {
+    stopTimer();
+    state.questionStart = performance.now();
+    updateTimerUI(TIMER_SECONDS);
+    state.timer = setInterval(tickTimer, 100);
+  }
+
+  function stopTimer() {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+  }
+
+  function tickTimer() {
+    const elapsed = (performance.now() - state.questionStart) / 1000;
+    const remaining = Math.max(0, TIMER_SECONDS - elapsed);
+    updateTimerUI(remaining);
+    if (remaining <= 0) {
+      stopTimer();
+      handleTimeout();
+    }
+  }
+
+  function updateTimerUI(remaining) {
+    const timerEl = document.querySelector('.timer');
+    const valueEl = document.querySelector('.timer-value');
+    const progressEl = document.querySelector('.timer-ring .progress');
+    if (!timerEl || !valueEl || !progressEl) return;
+
+    const pct = remaining / TIMER_SECONDS;
+    const offset = CIRCUMFERENCE * (1 - pct);
+    progressEl.style.strokeDashoffset = String(offset);
+    valueEl.textContent = Math.ceil(remaining);
+
+    timerEl.classList.remove('warn', 'danger');
+    if (remaining <= 5) timerEl.classList.add('danger');
+    else if (remaining <= 10) timerEl.classList.add('warn');
+  }
+
+  /* ====== Render ====== */
+  function renderQuiz(quiz) {
+    state.current = quiz;
+    state.answered = false;
+
+    const idBadge = quiz.id != null ? `#${quiz.id}` : '—';
+    main.innerHTML = `
+      <article class="quiz-card entering" id="card">
+        <div class="timer-row">
+          <div class="timer">
+            <div class="timer-svg-wrap">
+              <svg class="timer-ring" viewBox="0 0 100 100">
+                <circle class="track" cx="50" cy="50" r="45"/>
+                <circle class="progress" cx="50" cy="50" r="45"
+                        style="stroke-dasharray:${CIRCUMFERENCE};stroke-dashoffset:0"/>
+              </svg>
+              <svg class="alarm-icon"><use href="#icon-alarm"/></svg>
+            </div>
+            <span class="timer-value">${TIMER_SECONDS}</span>
+          </div>
+          <div class="quiz-id">ID <b>${escapeHtml(idBadge)}</b></div>
+        </div>
+
+        <div class="quiz-tag">TRUE / FALSE</div>
+        <p class="quiz-question">${escapeHtml(quiz.question)}</p>
+
+        <div class="choice-row">
+          <button class="choice-btn" data-key="1" aria-label="답: O">
+            <span class="choice-key">[ 1 ]  O</span>
+            <svg class="choice-overlay-icon" id="ov-1"></svg>
+            O
+          </button>
+          <button class="choice-btn" data-key="0" aria-label="답: X">
+            <span class="choice-key">[ 2 ]  X</span>
+            <svg class="choice-overlay-icon" id="ov-0"></svg>
+            X
+          </button>
+        </div>
+        <div id="result-slot"></div>
+      </article>
+    `;
+
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleAnswer(Number(btn.dataset.key)));
+    });
+
+    setTimeout(() => {
+      const card = $('#card');
+      if (card) card.classList.remove('entering');
+    }, 500);
+
+    startTimer();
+  }
+
+  function handleAnswer(userAns) {
+    if (state.answered || !state.current) return;
+    state.answered = true;
+    stopTimer();
+
+    const quiz = state.current;
+    const correct = userAns === quiz.answer;
+    const elapsed = ((performance.now() - state.questionStart) / 1000).toFixed(1);
+
+    state.total += 1;
+    if (correct) {
+      state.score += 1;
+      state.streak += 1;
+    } else {
+      state.streak = 0;
+    }
+    updateMeta();
+    revealAnswer(userAns, false, elapsed);
+  }
+
+  function handleTimeout() {
+    if (state.answered || !state.current) return;
+    state.answered = true;
+    state.total += 1;
+    state.streak = 0;
+    updateMeta();
+    revealAnswer(null, true, TIMER_SECONDS.toFixed(1));
+  }
+
+  function revealAnswer(userAns, timedOut, elapsed) {
+    const quiz = state.current;
+    const correct = !timedOut && userAns === quiz.answer;
+
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+      const key = Number(btn.dataset.key);
+      btn.disabled = true;
+      const overlay = btn.querySelector('.choice-overlay-icon');
+      if (key === quiz.answer) {
+        btn.setAttribute('data-state', 'correct');
+        overlay.innerHTML = '<use href="#icon-check"/>';
+      } else if (userAns !== null && key === userAns) {
+        btn.setAttribute('data-state', 'wrong');
+        overlay.innerHTML = '<use href="#icon-x"/>';
+      } else {
+        btn.setAttribute('data-state', 'dim');
+      }
+    });
+
+    let verdictTag, verdictLabel;
+    if (timedOut) {
+      verdictTag = `<span class="verdict-tag timeout"><svg><use href="#icon-alarm"/></svg>TIMEOUT</span>`;
+      verdictLabel = `시간 초과 · 답은 <b>${quiz.answer === 1 ? 'O' : 'X'}</b>`;
+    } else if (correct) {
+      verdictTag = `<span class="verdict-tag correct"><svg><use href="#icon-check"/></svg>CORRECT</span>`;
+      verdictLabel = `정답입니다 · <b>${quiz.answer === 1 ? 'O' : 'X'}</b>`;
+    } else {
+      verdictTag = `<span class="verdict-tag wrong"><svg><use href="#icon-x"/></svg>WRONG</span>`;
+      verdictLabel = `오답입니다 · 답은 <b>${quiz.answer === 1 ? 'O' : 'X'}</b>`;
+    }
+
+    const slot = $('#result-slot');
+    slot.innerHTML = `
+      <div class="result">
+        <div class="result-verdict">
+          ${verdictTag}
+          <span class="verdict-text">${verdictLabel}</span>
+          <span class="verdict-time">
+            <svg><use href="#icon-alarm"/></svg>
+            ${elapsed}s
+          </span>
+        </div>
+        <p class="result-comment">${escapeHtml(quiz.comment)}</p>
+      </div>
+      <div class="next-row">
+        <button class="next-btn" id="next-btn">
+          NEXT
+          <svg><use href="#icon-arrow"/></svg>
+        </button>
+      </div>
+    `;
+
+    $('#next-btn').addEventListener('click', nextQuiz);
+    $('#next-btn').focus();
+  }
+
+  function nextQuiz() {
+    const card = $('#card');
+    if (card) {
+      card.classList.add('exiting');
+      setTimeout(() => {
+        const next = pickRandom();
+        if (next) renderQuiz(next);
+      }, 220);
+    } else {
+      const next = pickRandom();
+      if (next) renderQuiz(next);
+    }
+  }
+
+  // 키보드: 1/O → O, 2/X → X, Enter/Space → Next
+  document.addEventListener('keydown', (e) => {
+    if (state.current && !state.answered) {
+      if (e.key === '1' || e.key.toLowerCase() === 'o') handleAnswer(1);
+      if (e.key === '2' || e.key.toLowerCase() === 'x') handleAnswer(0);
+    } else if (state.answered) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        nextQuiz();
+      }
+    }
+  });
+
+  (async () => {
+    try {
+      const { pool, files } = await loadAll();
+      state.pool = pool;
+      state.loadedFiles = files;
+      $('#loaded-count').textContent = String(pool.length);
+      $('#file-list').textContent = files.join(' · ');
+      renderQuiz(pickRandom());
+    } catch (err) {
+      renderError(err.message || String(err));
+    }
+  })();
+</script>
+</body>
+</html>
